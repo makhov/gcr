@@ -84,6 +84,7 @@ has `Hardening = 'off'` and `Landlock = 'off'`.
 | `gcr.dev/migrate-in needs gcr.dev/migrate-token of at least 16 characters` | the token is missing or too short | use a longer one |
 | GPU driver or GPU count mismatch on restore | the node cannot take the checkpoint | restore on a node with the same driver version and as many GPUs ([GPUs](gpus.md)) |
 | a GPU restore fails in CRIU's CUDA plugin on another GPU model | the driver restores only onto GPUs of the same chip, with enough memory | restore onto GPUs like the snapshot's ([GPUs](gpus.md)) |
+| `Task holds NVIDIA device ... that the CUDA checkpoint did not release` | the container forked after initializing CUDA, so a child holds a device file the driver's checkpoint does not release | give each process its own handle instead of forking after CUDA init (for vLLM: `VLLM_WORKER_MULTIPROC_METHOD=spawn`) and checkpoint again |
 
 ## The netlink policy is off
 

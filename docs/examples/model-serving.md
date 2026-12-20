@@ -56,6 +56,11 @@ gcr snapshot-build -device nvidia.com/gpu=0 -timeout 30m \
   (`nvidia-ctk cdi generate --output=/etc/cdi/nvidia.yaml`).
 - **Raise `-timeout`.** It is 10 minutes by default, and loading a large
   model, compiling it and capturing CUDA graphs can take longer.
+- **Keep the server in one process, or make it spawn.** A server that
+  forks after initializing CUDA leaves the child holding a `/dev/nvidia*`
+  file the driver's checkpoint does not release, and the snapshot fails
+  naming it. vLLM does this when its engine core runs in its own process;
+  `VLLM_WORKER_MULTIPROC_METHOD=spawn` avoids it.
 - **Download the weights into the image, or into a volume the pod also
   has.** The build has no network but its loopback, so a server that
   fetches from Hugging Face at startup will not get there
