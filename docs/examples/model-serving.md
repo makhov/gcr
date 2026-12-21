@@ -154,6 +154,53 @@ to find out.
 
 ---
 
+## Declare what a restore cannot check
+
+The driver and the GPU are checked because gcr can see them. The model
+cannot be: a server snapshotted with its weight buffers zeroed has the
+real weights written into those buffers after the restore, and that is
+what lets one snapshot serve more than the model it was captured with.
+Every buffer keeps its address, so the snapshot's CUDA graphs stay valid,
+and the weights of any model of the same shape drop straight in.
+
+That much is the point. The trap is that a snapshot freezes more than the
+buffers. It is a running process, so it also holds the tokenizer, the chat
+template and everything the engine derived from `config.json` when it
+built the graph. A refill replaces the weights and none of that. Give it
+weights that want a different graph and the buffers are still the right
+size, the restore still succeeds, and the server answers fluently and
+wrongly — no error, nothing in a log.
+
+So declare what gcr cannot work out for itself. `gcr.dev/compat` is an
+opaque key: put it on the container you snapshot and on every fork of it,
+and a fork carrying a different one is refused.
+
+```
+--annotation gcr.dev/compat=sha256:<digest of config.json + the serving flags>
+```
+
+gcr never looks inside the value. What belongs in the digest is whatever
+decides that two sets of weights want the same graph — the model config,
+and the flags that shaped the engine (`max_model_len`, dtype, tensor
+parallel degree). Forks that match restore as before; a mismatch fails the
+way a moved driver does:
+
+```
+restore: the snapshot was taken with gcr.dev/compat="sha256:1f3a..." and this container has "sha256:9c02...": failed precondition
+```
+
+A snapshot taken without a key accepts forks without one, so this changes
+nothing until you start setting it.
+
+Two warnings. The key is only as good as what you hash into it: gcr
+enforces equality, it does not decide what equality ought to mean. And
+matching keys buy compatibility, not identical output — a snapshot also
+freezes the kernels the engine picked by timing at warm-up, so restores of
+one snapshot agree with each other rather than with a fresh boot. Keep a
+known-answer probe per snapshot.
+
+---
+
 ## What to watch
 
 - **A node with several GPUs can run one server per card.** A snapshot
