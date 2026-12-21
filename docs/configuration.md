@@ -476,6 +476,7 @@ restricted ones (`fork-from`, `migrate-in`, `migrate-token`,
 | `gcr.dev/time-travel-keep` | number, default `20` | How many points to keep. |
 | `gcr.dev/fork-from` | absolute path | Start from a snapshot (`gcr snapshot`) instead of the image's entrypoint. |
 | `gcr.dev/fork-signal` | signal name or number (`SIGUSR2`, `USR2`, `12`) | Send this signal to a fork's init once it is restored, so it can re-seed or re-register. Needs `gcr.dev/fork-from`. Every fork also finds `/.gcr/fork.json` (`id`, `snapshot`, `created`). |
+| `gcr.dev/compat` | any string, usually a digest | Refuse to fork a snapshot taken with a different value. gcr never reads into it: it is for what a restore cannot check itself, such as whether the state a fork is given afterwards suits the graph frozen in the snapshot ([serving many models](examples/model-serving.md#declare-what-a-restore-cannot-check)). No value on either side means no check. |
 | `gcr.dev/lazy-restore` | `true` | Run a restored or forked container before its memory has loaded. Needs `vm.unprivileged_userfaultfd = 1`. |
 | `gcr.dev/memory-merge` | `true` | Let the kernel (KSM) merge identical memory with other containers that opt in. Needs KSM running. |
 | `gcr.dev/migrate-in` | `host:port` | Make the container a migration target, listening there. |

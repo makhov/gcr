@@ -692,6 +692,9 @@ func (c *Container) restore(images string, freshNetwork bool) (retErr error) {
 		if err := checkMounts(had, moved, c.cfg); err != nil {
 			return fmt.Errorf("restore: %w", err)
 		}
+		if err := checkCompat(images, c.compatKey()); err != nil {
+			return fmt.Errorf("restore: %w", err)
+		}
 	}
 	if err := c.criu.write(true, extra...); err != nil {
 		return fmt.Errorf("CRIU config: %w", err)
@@ -1008,7 +1011,11 @@ func (c *Container) snapshot(ctx context.Context, dir, parent string, stop bool)
 	if err := writeLayers(dir, c.layers); err != nil {
 		return err
 	}
-	return c.saveGPU(filepath.Join(dir, "images"))
+	images := filepath.Join(dir, "images")
+	if err := c.saveGPU(images); err != nil {
+		return err
+	}
+	return c.saveCompat(images)
 }
 
 // saveRange records the user namespace range the container maps, which a
